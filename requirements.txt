@@ -1,0 +1,9 @@
+numpy
+pandas
+scipy
+statsmodels
+scikit-learn
+matplotlib
+shapely
+openpyxl
+yabplot>=0.6   # Figure 4a only
