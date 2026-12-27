@@ -12,7 +12,7 @@ plt.rcParams.update({'font.family': 'Liberation Sans', 'axes.edgecolor': '#2b2b2
 COL = {'PD': '#c2912f', 'DLB': '#b05c78'}; INK = '#111111'
 NR, P, num = E.NR, A.PAT, E.num
 res = A.T
-pf = lambda s: s.replace('0.', '.', 1) if not s.startswith('<') else '< ' + s[1:].replace('0.', '.', 1)
+pf = lambda s: s if not s.startswith('<') else '< ' + s[1:]
 
 # ------------------------------------------------------------------ Fig 3e: whole thalamus vs fast spindle density, frontal (top) and central (bottom)
 fig, axes = plt.subplots(2, 1, figsize=(1185 / 300, 2046 / 300), dpi=300)
@@ -30,7 +30,7 @@ for ax, (rg, tab, lab, top) in zip(axes, [('frontal', 'S33', 'Fast spindle densi
     row = res[tab][('Fast spindle density, frontal (F3+F4)' if rg == 'frontal' else 'Fast spindle density, central (C3+C4)', 'Whole thalamus, total')]
     def bp(cell):
         b, p = cell.split(' ('); p = p.rstrip(')')
-        return b, ('p < ' + p[1:].replace('0.', '.', 1)) if p.startswith('<') else 'p = ' + p.replace('0.', '.', 1)
+        return b, ('p < ' + p[1:]) if p.startswith('<') else 'p = ' + p
     (bpd, ppd), (bdl, pdl) = bp(row[3]), bp(row[4])
     ax.text(.04, .97, f'PD  β = {bpd}, {ppd}\nDLB β = {bdl}, {pdl}', transform=ax.transAxes, va='top', ha='left',
             fontsize=10.5, color=INK, linespacing=1.45)
@@ -40,7 +40,6 @@ for ax, (rg, tab, lab, top) in zip(axes, [('frontal', 'S33', 'Fast spindle densi
     ax.set_xticks(np.arange(12, 17.1, 1)); ax.set_xlim(11.9, 17.3); ax.tick_params(labelsize=8.5, length=4, width=1)
     for sp in ('top', 'right'): ax.spines[sp].set_visible(False)
 axes[0].legend(loc='upper right', frameon=False, fontsize=11, handletextpad=.4, borderaxespad=.1)
-fig.suptitle('Whole thalamus', fontsize=15, fontweight='bold', color=INK, y=.985)
 fig.tight_layout(rect=[0, 0, 1, .955], h_pad=3.2)
 fig.savefig(E.RESULTS + 'fig3e_whole_thalamus.png', dpi=300, facecolor='white'); plt.close(fig)
 
@@ -62,7 +61,7 @@ for ri, (ylab, src, key) in enumerate(ROWS):
         ax.plot(xs, np.polyval(k, xs), color='#1a1a1a', lw=1.9, zorder=4)
         r = res['S37'][(f'{key}, {rg} ({"+".join(E.REGION[rg])})', 'Mean cortical thickness')]
         b, q = r[0].split(' (')[0], r[2]; sig = float(q.replace('<', '')) < .05
-        qs = ('pFDR < ' + q[1:].replace('0.', '.', 1)) if q.startswith('<') else 'pFDR = ' + q.replace('0.', '.', 1)
+        qs = ('pFDR < ' + q[1:]) if q.startswith('<') else 'pFDR = ' + q
         ax.text(.04, .96, f'β = {float(b.replace('−', '-')):+.2f}, {qs}', transform=ax.transAxes, va='top', ha='left', fontsize=10.5,
                 color=INK if sig else '#8a8a8a', fontweight='bold' if sig else 'normal')
         lo, hi = d.y.min(), d.y.max(); ax.set_ylim(min(0, lo) - (hi - lo) * .05 if lo < 0 else lo - (hi - lo) * .05, hi + (hi - lo) * .28)

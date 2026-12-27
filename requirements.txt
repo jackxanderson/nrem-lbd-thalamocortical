@@ -1,9 +1,9 @@
-numpy
-pandas
-scipy
-statsmodels
-scikit-learn
-matplotlib
-shapely
-openpyxl
-yabplot>=0.6   # Figure 4a only
+numpy==2.5.3
+pandas==2.3.3
+scipy==1.18.1
+statsmodels==0.15.0
+scikit-learn==1.9.1
+matplotlib==3.11.2
+shapely==2.2.0
+openpyxl==3.1.5
+yabplot==0.7.0   # Figure 4a only

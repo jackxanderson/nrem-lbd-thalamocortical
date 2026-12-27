@@ -24,7 +24,7 @@ def violin(ax, x, v, g, width=.80, bw=.28, lw=1.3, ms=(11, 14)):
     ax.plot(x, med, marker=(6, 2, 0), ms=ms[1], color=EDGE, mew=1.9, zorder=8, ls='none')
 
 def pstr(p):
-    return 'p < .001' if p < .001 else f'p = {p:.3f}'.replace('0.', '.', 1)
+    return 'p < 0.001' if p < .001 else f'p = {p:.3f}'
 
 def bracket(ax, i, j, y, tick, txt, fs=11):
     ax.plot([i, i, j, j], [y - tick, y, y, y - tick], color=EDGE, lw=1.0, clip_on=False)

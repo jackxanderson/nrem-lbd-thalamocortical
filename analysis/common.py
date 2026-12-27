@@ -21,14 +21,14 @@ num = lambda s: pd.to_numeric(s, errors='coerce')
 
 # ---- participants
 M = pd.read_excel(MASTER, sheet_name='MASTER'); M['ID'] = M.ID.astype(str)
-info = pd.read_csv(LUNA + 'recording_info.csv'); info['ID'] = info.ID.astype(str)
+info = pd.read_csv(LUNA + 'recording_info.csv'); info['ID'] = info.ID.astype(str)   # ID, srate (500 or 512 Hz)[, rec_year]
 P = M[M.Group.isin(GRP)].copy()
 ids = pd.DataFrame({'Group': P.Group.values, 'age': num(P.Age_at_study_date).values, 'sex': num(P.Sex).values,
                     'ahi': num(P['Total_AHI_(events/hr)']).values}, index=P.ID.values)
 for m in MEDS: ids[m] = num(P[m]).values
 ids['srate'] = info.set_index('ID').srate.reindex(ids.index)          # recording platform (500 or 512 Hz)
 sp = load('passA_NREM_spindles.tsv')
-ids = ids[ids.index.isin(set(sp[(sp.F == 15) & (sp.CH == 'F3') & sp.DENS.notna()].ID))]   # participants with EEG
+ids = ids[ids.index.isin(set(sp[(sp.F == 15) & sp.CH.isin(CH9) & sp.DENS.notna()].ID))]   # participants with EEG
 
 # ---- quality control: one rule for every EEG measure
 # channel-recordings whose total 0.5-30 Hz power lies outside median +/- 3 scaled MAD, or that are flat
@@ -38,6 +38,11 @@ _out = (tb.dB < _m - 3 * _mad) | (tb.dB > _m + 3 * _mad)
 EXCLUDE = set(zip(tb.ID[_out], tb.CH[_out]))
 _f = pd.read_csv(LUNA + 'flat_channels.tsv', sep='\t'); _f['ID'] = _f.ID.astype(str)
 EXCLUDE |= set(zip(_f.ID[_f.frac_epochs_sd_lt1uV > .5], _f.CH[_f.frac_epochs_sd_lt1uV > .5]))
+# The median and MAD above were taken over every recording processed with the same pipeline, including recordings
+# outside this study. The shared Luna sheets on Zenodo already omit the excluded channel-recordings, so
+# zenodo_to_inputs.py writes an empty qc_excluded.tsv; when that file is present it replaces the list computed above.
+if os.path.exists(LUNA + 'qc_excluded.tsv'):
+    _q = pd.read_csv(LUNA + 'qc_excluded.tsv', sep='\t'); EXCLUDE = set(zip(_q.ID.astype(str), _q.CH))
 
 
 def qcmask(d):

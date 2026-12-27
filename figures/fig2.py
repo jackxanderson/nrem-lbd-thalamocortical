@@ -129,7 +129,7 @@ for ci, (b, fc) in enumerate([('slow', 11.0), ('fast', 15.0)]):
         rax.set_ylim(0, 1); rax.set_yticks([]); rax.set_xticks(np.deg2rad([0, 90, 180, 270]))
         rax.set_xticklabels(['0°', '90°', '180°', '270°'], fontsize=7.5); rax.tick_params(pad=-1)
         rax.grid(color='#e6e6e6', lw=.7); rax.spines['polar'].set_color('#bdbdbd')
-        ptxt = 'p < .001' if p < .001 else f'p = {p:.3f}'.replace('0.', '.', 1)
+        ptxt = 'p < 0.001' if p < .001 else f'p = {p:.3f}'
         rax.text(.5, -.2, f'{mu:.0f}°   R = {R:.2f}   {ptxt}', transform=rax.transAxes, ha='center', va='top', fontsize=9.5)
     fig.text(COLX[2 * ci][0] + .19, .975, ['Slow spindles', 'Fast spindles'][ci], ha='center', va='top', fontsize=11.5, fontweight='bold')
 fig.savefig(OUT + 'fig2_d.png', dpi=300, facecolor='white'); plt.close(fig)

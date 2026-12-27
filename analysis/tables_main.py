@@ -66,7 +66,7 @@ S1 = {}
 inf = info.set_index('ID').reindex(d.index)
 for g, gl in zip(GRP, ('Controls', 'PD', 'DLB')):
     s = inf[G == g]; n5, n12 = int((s.srate == 500).sum()), int((s.srate == 512).sum())
-    S1[(None, gl)] = [str((G == g).sum()), str(n5), str(n12), f'{100 * n5 / (G == g).sum():.1f}', f'{s.rec_year.median():.0f}', f'{s.rec_year.min():.0f}–{s.rec_year.max():.0f}']
+    S1[(None, gl)] = [str((G == g).sum()), str(n5), str(n12), f'{100 * n5 / (G == g).sum():.1f}', f'{s.rec_year.median():.0f}' if 'rec_year' in s else 'not shared', f'{s.rec_year.min():.0f}–{s.rec_year.max():.0f}' if 'rec_year' in s else 'not shared']
 fs8 = num(Mi.fs8_total_whole).notna() & Mi.index.isin(ids.index)
 for g in ('PD', 'DLB'):
     m = (Mi.Group == g) & fs8

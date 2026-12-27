@@ -63,7 +63,10 @@ q = multipletests([r[4] for r in rec], method='fdr_bh')[1]
 T['S31'] = {(None, r[0]): r[1:4] + [fmt_p(r[4]), fmt_p(qq)] for r, qq in zip(rec, q)}
 
 # ---- cortical sample: patients with both a thalamic segmentation and a cortical reconstruction
-CTX = set(PAT.index[(num(PAT.has_thalamus) == 1) & (num(PAT.has_thickness) == 1)])
+if 'has_thickness' in PAT:   # original master: cortical sample flagged explicitly
+    CTX = set(PAT.index[(num(PAT.has_thalamus) == 1) & (num(PAT.has_thickness) == 1)])
+else:                        # shared master: the Cortical_thickness sheet holds only the analysed patients
+    CTX = set(PAT.index[num(PAT.thick_mean).notna()])
 C = PAT[PAT.index.isin(CTX)]
 PARC = [c for c in Mi.columns if c.startswith('thick_lh_') and c != 'thick_lh_mean']
 PARC = PARC + [c.replace('_lh_', '_rh_') for c in PARC]
