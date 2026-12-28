@@ -20,8 +20,8 @@ def kw(v, table1=True):
 
 
 T1 = {}
-# Disease duration is not in the master file in usable form (text, 16 patients), so its row is not computed here.
 for lab, c, dec, scope in [('Age', 'Age_at_study_date', 2, 'all'),
+                           ('Disease Duration (years)', 'disease_duration', 2, 'pt'),
                            ('Education', 'Years_of_education', 2, 'all'), ('MMSE', 'MMSE_result_macro', 2, 'all'),
                            ('Epworth Sleepiness Scale', 'ESS_macro', 2, 'all'), ('SCOPA Sleep Night', 'SCOPA_S_Nocturl_', 2, 'pt'),
                            ('SCOPA Sleep Day', 'SCOPA_S_Daytime', 2, 'pt'), ('RBD Screening Questionnaire', 'REMSBD_Total', 2, 'pt'),
