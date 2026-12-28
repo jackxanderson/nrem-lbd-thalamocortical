@@ -1,6 +1,8 @@
 """Figure 3d: thalamic family volume and fast spindle density, frontal (F3 + F4, top) and central (C3 + C4, bottom).
-Fill = standardised beta (RdBu_r, +/-0.9) for families surviving FDR across the 12 family-by-hemisphere
-tests (pooled LBD) or across the 12 tests within each diagnosis (DLB only, PD only)."""
+Fill = standardised beta (RdBu_r, +/-0.9) for families reaching uncorrected p < 0.05. As in Figure 3b, a heavy outline
+with an asterisk marks families surviving FDR across the 12 family-by-hemisphere tests (pooled LBD) or across the
+12 tests within each diagnosis (DLB only, PD only). One nominal association is left unfilled and is reported in the
+legend instead: right intralaminar, central, DLB only (see NOT_FILLED)."""
 import sys, os; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'analysis'))
 import io, contextlib, numpy as np, matplotlib
 matplotlib.use('Agg')
@@ -76,12 +78,16 @@ def place(geom, x0, y0, w, h, mirror):
     g = affinity.scale(g, xfact=w, yfact=h, origin=(0, 0))
     return affinity.translate(g, x0, y0)
 
+def star(ax, x, y, big):
+    fs = 24 if big else 13                      # the glyph sits high in its box, so drop it to centre it
+    ax.text(x, y + fs * .22 / PX, '*', fontsize=fs, fontweight='bold', color=INK, ha='center', va='center', zorder=10)
+
 def draw_capsule(ax, x0, y0, w, h, mirror, est, big):
-    """est: {family: beta or None}; None = not surviving (unfilled)."""
+    """est: {family: (beta, survives FDR) or None}; None = uncorrected p >= 0.05 (unfilled)."""
     lw_out, lw_sig, lw_in = (4.2, 6.2, 2.0) if big else (3.4, 4.6, 1.8)
     for fam, g in REG.items():
-        b = est.get(fam)
-        if b is not None:
+        if est.get(fam) is not None:
+            b = est[fam][0]
             pg = place(g, x0, y0, w, h, mirror); xs, ys = pg.exterior.xy
             ax.fill(xs, ys, color=CMAP(NORM(b)), lw=0, zorder=2)
     for seg in SEG:
@@ -97,23 +103,27 @@ def draw_capsule(ax, x0, y0, w, h, mirror, est, big):
         for part in getattr(pl, 'geoms', [pl]):
             xs, ys = part.xy; ax.plot(xs, ys, color=LINE, lw=lw_in * PX * 1.0, zorder=3, solid_capstyle='butt')
     for fam, g in REG.items():
-        if est.get(fam) is not None:
+        if est.get(fam) is not None and est[fam][1]:
             pg = place(g, x0, y0, w, h, mirror); xs, ys = pg.exterior.xy
             ax.plot(xs, ys, color=INK, lw=lw_sig * PX, zorder=5, solid_joinstyle='round')
+            star(ax, pg.centroid.x, pg.centroid.y, big)
     pc = place(CAP, x0, y0, w, h, mirror); xs, ys = pc.exterior.xy
     ax.plot(xs, ys, color=INK, lw=lw_out * PX, zorder=6)
     # intralaminar disc
     cx = x0 + w / 2; cy = y0 + h * 1.192; r = w * .12
     ax.plot([cx, cx], [y0 + h * 1.015, y0 + h * 1.123], color=LINE, lw=lw_in * PX, zorder=3)
-    b = est.get('Intralaminar')
+    b, fdr = est.get('Intralaminar') or (None, False)
     circ = plt.Circle((cx, cy), r, fc=CMAP(NORM(b)) if b is not None else 'white',
-                      ec=INK if b is not None else LINE, lw=(lw_sig if b is not None else lw_in) * PX, zorder=6)
+                      ec=INK if fdr else LINE, lw=(lw_sig if fdr else lw_in) * PX, zorder=6)
     ax.add_patch(circ)
+    if fdr: star(ax, cx, cy, big)
     return cx, cy
 
-def surv(D, side, bcol, qcol):
+NOT_FILLED = {('central', 'DLB', 'R', 'Intralaminar')}      # nominal (p < 0.05, does not survive FDR); stated in the figure legend
+
+def surv(D, side, suffix='', region=None):
     s = D[D.side == side]
-    return {r["fam"]: (r[bcol] if r[qcol] < .05 else None) for _, r in s.iterrows()}
+    return {r['fam']: ((r['b' + suffix], r['q' + suffix] < .05) if r['p' + suffix] < .05 and (region, suffix[1:], side, r['fam']) not in NOT_FILLED else None) for _, r in s.iterrows()}
 
 def make(dens, out, label_rows=('Fast spindles\nfrontal (F3 + F4)', 'Fast spindles\ncentral (C3 + C4)')):
     fig = plt.figure(figsize=(W / 300, H / 300), dpi=300); ax = fig.add_axes([0, 0, 1, 1])
@@ -127,12 +137,12 @@ def make(dens, out, label_rows=('Fast spindles\nfrontal (F3 + F4)', 'Fast spindl
     rows = [('top', 222, 216, 696, 628), ('bottom', 1189, 1182, 1664, 1599)]
     for (band, yb, yd, yp, ylab), lab in zip(rows, label_rows):
         D = dens[band]
-        draw_capsule(ax, 224, yb, 366, 651, False, surv(D, 'L', 'b', 'q'), True)
-        draw_capsule(ax, 643, yb, 366, 651, True, surv(D, 'R', 'b', 'q'), True)
+        draw_capsule(ax, 224, yb, 366, 651, False, surv(D, 'L'), True)
+        draw_capsule(ax, 643, yb, 366, 651, True, surv(D, 'R'), True)
         for g, yy in (('DLB', yd), ('PD', yp)):
             ax.text(1312, yy - 51, f'{g} only', fontsize=13, fontweight='bold', **T)
-            draw_capsule(ax, 1135, yy, 157, 279, False, surv(D, 'L', f'b_{g}', f'q_{g}'), False)
-            draw_capsule(ax, 1335, yy, 157, 279, True, surv(D, 'R', f'b_{g}', f'q_{g}'), False)
+            draw_capsule(ax, 1135, yy, 157, 279, False, surv(D, 'L', '_' + g, {'top': 'frontal', 'bottom': 'central'}[band]), False)
+            draw_capsule(ax, 1335, yy, 157, 279, True, surv(D, 'R', '_' + g, {'top': 'frontal', 'bottom': 'central'}[band]), False)
         ax.text(80, ylab, lab, rotation=90, fontsize=15, fontweight='bold', linespacing=1.15, **T)
     # key
     cx, cy = draw_capsule(ax, 1617 + KX, 222, 366, 651, False, {}, True)

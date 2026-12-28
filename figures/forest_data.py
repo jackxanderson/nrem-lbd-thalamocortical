@@ -10,6 +10,7 @@ MATCH = E.matched_sample()
 ROWS = ['Primary analysis', '+ medication', 'Benzodiazepine users excluded', '+ apnoea–hypopnoea index',
         'AHI ≥ 15 excluded', '+ recording platform', 'Age- and sex-matched subsample', 'Stage N2 only',
         'Alternative detector (12 / 16 Hz)']
+if not E.HAS_PLATFORM: ROWS.remove('+ recording platform')
 CLS = [('slow', ['F3', 'F4'], 'slow_DENS', 'f12_DENS'), ('fast', ['C3', 'C4'], 'fast_DENS', 'f16_DENS')]
 def fit(y, ref, tgt, cov='', keep=None):
     d = pd.DataFrame({'Y': y, 'age': ids.age, 'sex': ids.sex, 'G': ids.Group, 'ahi': ids.ahi, 'ad': ids.Antidepressant_YN,

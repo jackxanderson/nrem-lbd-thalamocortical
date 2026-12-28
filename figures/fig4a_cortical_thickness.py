@@ -9,10 +9,10 @@ so it needs internet the first time; after that they are cached in
 Values are the DLB minus PD difference in cortical thickness (mm) for each
 Desikan-Killiany parcel, from models adjusted for age and sex, with
 Benjamini-Hochberg correction across the rows of Supplementary Table S32
-(n = 32, the structural imaging sample: 14 PD, 18 DLB; controls excluded, their acquisition protocol differs).
+(n = 34: 18 PD, 16 DLB; controls excluded, their acquisition protocol differs).
 They are read from Table_S32.csv, written by analysis/tables_mri.py.
 
-Set THRESHOLD = True to colour only the 18 parcels surviving correction and
+Set THRESHOLD = True to colour only the parcels surviving correction and
 leave the rest white, which is the convention used in the other figures in
 this paper. Set it to False to show every parcel.
 

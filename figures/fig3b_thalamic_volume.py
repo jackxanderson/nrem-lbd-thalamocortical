@@ -38,7 +38,7 @@ MEMB = {'A': 'AV', 'L': 'LD, LP', 'V': 'VA, VAmc, VLa, VLp, VPL, VM',
 NNUC = {'A': 1, 'L': 2, 'V': 6, 'I': 5, 'M': 4, 'P': 7}
 ORDER = ['A', 'L', 'V', 'I', 'M', 'P']
 TOTN = sum(NNUC.values())
-FS = 19                       # one label size for every family
+FS = 11.5                      # one label size for every family
 MINSPAN = 10.0                # degrees; the anterior family holds one nucleus
                               # and at its true share the letter will not fit,
                               # so it is widened and the rest give up the
@@ -61,12 +61,9 @@ def spans():
 SPAN = spans()
 ALPHA = .05
 INK, MUTED = '#141414', '#555555'
-# pastel diverging ramp, kept light enough that black labels stay legible,
-# as in the cross-disorder figure this follows
-CMAP = LinearSegmentedColormap.from_list(
-    'pastel', ['#6fc6d4', '#a7dde6', '#d9f0f4', '#ffffff',
-               '#fbdfe8', '#f6b9cf', '#ef93b6'])
-plt.rcParams.update({'font.family': 'DejaVu Sans'})
+# diverging ramp, kept light enough that black labels stay legible
+CMAP = LinearSegmentedColormap.from_list('div', ['#3f75c4', '#8fb8e8', '#ffffff', '#f3b8ab', '#d9604f'])
+plt.rcParams.update({'font.family': 'Liberation Sans'})
 
 
 def stat(key):
@@ -75,80 +72,36 @@ def stat(key):
     return float(np.sign(d) * -np.log10(max(p, 1e-12)))
 
 
-LIM = float(np.ceil(max(abs(stat(k)) for k in S25) * 2) / 2)
+LIM = 3.0        # fixed limit, as in the published panel
 NORM = TwoSlopeNorm(vmin=-LIM, vcenter=0, vmax=LIM)
 THR = -np.log10(ALPHA)
 
 R0, R1 = .62, 1.0
-fig = plt.figure(figsize=(10.0, 10.8), dpi=300)
-ax = fig.add_axes([.12, .185, .76, .605], projection='polar')
-ax.set_theta_zero_location('E'); ax.set_theta_direction(1)
-
+fig = plt.figure(figsize=(4.06, 3.3), dpi=300)
+ax = fig.add_axes([.21, .33, .58, .66], projection='polar')
 for side, sign in (('R', +1), ('L', -1)):
     a0 = 90.0
     for fam in ORDER:
-        span = SPAN[fam]
-        d, p, q = S25[f'{side}|{fam}']
-        sig = p < ALPHA                     # coloured on the uncorrected test
-        fdr = q < ALPHA                     # asterisk on survival of FDR
+        span = SPAN[fam]; d, p, q = S25[f'{side}|{fam}']; sig, fdr = p < ALPHA, q < ALPHA
         lo = a0 - span if sign > 0 else a0
-        ax.bar(np.deg2rad(lo), R1 - R0, width=np.deg2rad(span), bottom=R0,
-               align='edge',
+        ax.bar(np.deg2rad(lo), R1 - R0, width=np.deg2rad(span), bottom=R0, align='edge',
                color=CMAP(NORM(stat(f'{side}|{fam}'))) if sig else '#ffffff',
-               edgecolor='#333333' if fdr else '#8e8e8e',
-               linewidth=2.8 if fdr else .9, zorder=3)
-        mid = np.deg2rad(a0 - sign * span / 2)
-        fs = FS
-        ax.text(mid, (R0 + R1) / 2 + (.050 if fdr else 0), fam, ha='center',
-                va='center', fontsize=fs, fontweight='bold', color=INK,
-                zorder=5)
-        if fdr:
-            ax.text(mid, (R0 + R1) / 2 - .090, '*', ha='center', va='center',
-                    fontsize=fs * 1.9, fontweight='bold', color=INK, zorder=5)
+               edgecolor='#333333' if fdr else '#8e8e8e', linewidth=1.6 if fdr else .6, zorder=4 if fdr else 3)
+        ax.text(np.deg2rad(a0 - sign * span / 2), (R0 + R1) / 2, fam + ('*' if fdr else ''), ha='center', va='center',
+                fontsize=FS, fontweight='bold', color=INK, zorder=5)
         a0 -= sign * span
-
-ax.plot([np.deg2rad(90)] * 2, [0, R1], color='#333333', lw=1.4, zorder=6)
-ax.plot([np.deg2rad(270)] * 2, [0, R1], color='#333333', lw=1.4, zorder=6)
-ax.text(np.deg2rad(180), R0 * .48, 'LH', ha='center', va='center',
-        fontsize=34, color=INK, zorder=6)
-ax.text(np.deg2rad(0), R0 * .48, 'RH', ha='center', va='center',
-        fontsize=34, color=INK, zorder=6)
-ax.set_rlim(0, R1 + .02); ax.set_xticks([]); ax.set_yticks([])
-ax.spines['polar'].set_visible(False)
-ax.grid(False)
-
-cax = fig.add_axes([.315, .120, .37, .024])
-cb = plt.colorbar(ScalarMappable(norm=NORM, cmap=CMAP), cax=cax,
-                  orientation='horizontal')
-cb.set_label('signed –log$_{10}$(p)', fontsize=12.5, labelpad=4)
-cb.ax.tick_params(labelsize=11); cb.outline.set_edgecolor('#cccccc')
-for xpos in (-THR, THR):                      # where significance begins
-    cb.ax.plot([xpos, xpos], [0, 1], color='#333333', lw=1.1, ls=(0, (3, 2)),
-               transform=cb.ax.get_xaxis_transform(), clip_on=False)
-fig.text(.315, .162, '↓ in DLB', fontsize=12.5, color='#2166ac',
-         ha='left', va='bottom', fontweight='bold')
-fig.text(.685, .162, '↑ in DLB', fontsize=12.5, color='#b2182b',
-         ha='right', va='bottom', fontweight='bold')
-
-fig.suptitle('Thalamic nuclei families in dementia with Lewy bodies '
-             'relative to Parkinson’s disease', fontsize=15, color=INK, y=.975)
-fig.text(.5, .932,
-         'Each wedge subtends an angle proportional to the number of nuclei in that family, except that the anterior family,\n'
-         'which holds one nucleus, is widened to a legible minimum and the others give up the difference in proportion. Colour is the signed –log₁₀ of the\n'
-         'uncorrected p value from log-volume models adjusted for age, sex and log intracranial volume (33 participants), and\n'
-         'only families reaching p < 0.05 are filled. A large asterisk and a heavy outline mark the one family that also survives\n'
-         'FDR correction across the fifteen structures of Supplementary Table S31, from which these statistics are taken.\n'
-         'Controls are excluded because their acquisition protocol differs.',
-         fontsize=10, color=MUTED, ha='center', va='top', linespacing=1.6)
-fig.text(.5, .072,
-         '   '.join(f'{k}  {NAME[k]} ({MEMB[k]})' for k in ('A', 'L'))
-         + '\n' + '   '.join(f'{k}  {NAME[k]} ({MEMB[k]})' for k in ('V', 'I'))
-         + '\n' + '   '.join(f'{k}  {NAME[k]} ({MEMB[k]})' for k in ('M', 'P')),
-         fontsize=9.5, color=MUTED, ha='center', va='top', linespacing=1.8)
-
-for e in ('png', 'pdf'):
-    fig.savefig(RESULTS + f'fig3b_thalamic_volume.{e}', dpi=300,
-                facecolor='white', bbox_inches='tight')
+for t in (90, 270): ax.plot([np.deg2rad(t)] * 2, [0, R1], color='#333333', lw=.8, zorder=6)
+for t, lab in ((180, 'LH'), (0, 'RH')): ax.text(np.deg2rad(t), R0 * .48, lab, ha='center', va='center', fontsize=17, color=INK, zorder=6)
+ax.set_rlim(0, R1 + .02); ax.set_xticks([]); ax.set_yticks([]); ax.spines['polar'].set_visible(False); ax.grid(False)
+cax = fig.add_axes([.1, .155, .8, .036])
+cb = plt.colorbar(ScalarMappable(norm=NORM, cmap=CMAP), cax=cax, orientation='horizontal', ticks=range(-3, 4))
+cb.ax.set_xticklabels([str(t).replace('-', '−') for t in range(-3, 4)])
+cb.set_label('signed –log$_{10}$(p)', fontsize=12, labelpad=2, color='#444444'); cb.ax.tick_params(labelsize=12, length=2.5, colors='#444444')
+cb.outline.set_edgecolor('#cccccc')
+for x in (-THR, THR): cb.ax.plot([x, x], [0, 1], color='#333333', lw=.8, ls=(0, (3, 2)), transform=cb.ax.get_xaxis_transform(), clip_on=False)
+fig.text(.1, .205, '↓ smaller in DLB', fontsize=12, color='#2f5fa8', ha='left', va='bottom', fontweight='bold')
+fig.text(.9, .205, '↑ larger in DLB', fontsize=12, color='#b2182b', ha='right', va='bottom', fontweight='bold')
+for e in ('png', 'pdf'): fig.savefig(RESULTS + f'fig3b_thalamic_volume.{e}', dpi=300, facecolor='white')
 
 print(f'colour limit ±{LIM:.1f}, significance at ±{THR:.2f}')
 for side in ('L', 'R'):

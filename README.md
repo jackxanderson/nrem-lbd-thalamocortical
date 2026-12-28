@@ -5,9 +5,9 @@ Analysis code for:
 > Anderson J, Konuri A, Churchill L, Ignatavicius A, Cho G, Lam A, Naismith SL, D'Rozario AL, Grunstein RR, Lewis SJG, Matar E.
 > **Thalamocortical correlates of sleep spindle and slow oscillation dysfunction in Lewy body disorders.** *Communications Biology* (under review).
 
-The de-identified master data file (`nrem-lbd-thalamocortical-masterfile.xlsx`), with its data dictionary, is on Zenodo (https://doi.org/10.5281/zenodo.22121856). It holds one participant sheet each for clinical, thalamic and cortical thickness measures, and the Luna outputs after quality control. Raw EEG and MRI are not shared.
+The de-identified master data file (`nrem-lbd-thalamocortical-masterfile.xlsx`), with a data dictionary, is on Zenodo (https://doi.org/10.5281/zenodo.22121856). The workbook has the Clinical, Thalamus and Cortical_thickness sheets (one row per participant), then one sheet per Luna output. It holds the data analysed in the paper, after quality control. Raw EEG and MRI are not shared.
 
-Download the master file and unpack it into `data/`, where `config.py` expects the inputs:
+Unpack the data into `data/`, where `config.py` expects the inputs:
 
 ```bash
 python zenodo_to_inputs.py nrem-lbd-thalamocortical-masterfile.xlsx
@@ -24,7 +24,7 @@ Then reproduce the tables and figures:
 
 ```bash
 pip install -r requirements.txt
-bash run_all.sh
+bash run_all.sh   # unpacks ../zenodo first
 ```
 
 Results are written to `results/`. Figures 1a and 3a show single example participants and are not generated here.

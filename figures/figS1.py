@@ -9,13 +9,10 @@ FCS = [11.0, 12.0, 13.5, 15.0, 16.0]
 fc = E.load('fc1216_NREM_spindles.tsv')
 def piv(f, v):
     if f in (12.0, 16.0):
-        t = fc[fc.F == f].pivot_table(index='ID', columns='CH', values='DENS' if v == 'DENS' else 'COUPL_ANGLE')
-        return E.qcmask(t)
+        return fc[fc.F == f].pivot_table(index='ID', columns='CH', values='DENS' if v == 'DENS' else 'COUPL_ANGLE')
     return NR[{11.0: 'slow', 13.5: 'mid', 15.0: 'fast'}[f] + '_' + ('DENS' if v == 'DENS' else 'COUPL_ANGLE')]
 ev = pd.read_csv(E.LUNA + 'cplN_events_slim.tsv', sep='\t', low_memory=False, usecols=['ID', 'CH', 'F', 'FRQ']); ev['ID'] = ev.ID.astype(str)
 ev = ev[ev.ID.isin(HC) & ev.CH.isin(['F3', 'FZ', 'F4', 'C3', 'CZ', 'C4'])]
-if True:
-    k = pd.MultiIndex.from_arrays([ev.ID, ev.CH]); ev = ev[~k.isin(list(E.EXCLUDE))]
 fig = plt.figure(figsize=(9.0, 3.45), dpi=300)
 ax = fig.add_axes([.075, .2, .245, .66])
 bins = np.arange(8, 18.01, .25)

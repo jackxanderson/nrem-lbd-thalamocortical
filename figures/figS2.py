@@ -6,12 +6,11 @@ from scipy import stats
 OUT = E.RESULTS
 ids = E.ids
 sp = E.spec.copy(); sp['ID'] = sp.ID.astype(str); sp = sp[sp.ID.isin(ids.index)]
-k = pd.MultiIndex.from_arrays([sp.ID, sp.CH]); sp = sp[~k.isin(list(E.EXCLUDE))]
 sp['rel'] = 100 * sp.PSD / sp.groupby(['ID', 'CH']).PSD.transform('sum')
 BANDS = [('slow', .5, 1), ('delta', 1, 4), ('theta', 4, 8), ('alpha', 8, 12), ('sigma', 12, 16), ('beta', 16, 30)]
 MARK = {}
 for nm, lo, hi in BANDS:
-    t = E.deriv_table([(nm, E.qcmask(E.SPEC[f'rel_{nm}']))])
+    t = E.deriv_table([(nm, E.SPEC[f'rel_{nm}'])])
     for (l, ch), cells in t.items():
         last = cells[-1]; q = last.lstrip('<'); qv = float(re.match(r'[0-9.]+', q).group())
         MARK[(nm, ch)] = (qv < .05, re.sub(r'[<0-9.]', '', last))

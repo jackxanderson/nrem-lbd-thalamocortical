@@ -1,32 +1,27 @@
-"""Unpack the Zenodo master workbook into the input files the analysis code expects.
+"""Unpack the Zenodo workbook into the input files the analysis code reads.
 
-    python zenodo_to_inputs.py nrem-lbd-thalamocortical-masterfile.xlsx
+    python zenodo_to_inputs.py [masterfile.xlsx]
 
-Writes, matching the defaults in config.py:
-  data/master.xlsx        the Clinical, Thalamus and Cortical_thickness sheets joined on ID, as one sheet named MASTER
-  data/luna/<sheet>.tsv   one tab-separated file per Luna sheet
-  data/luna/recording_info.csv   ID and sampling rate (EEG_platform 1 = 512 Hz Compumedics Grael, 2 = 500 Hz Respironics Alice)
-  data/luna/flat_channels.tsv, data/luna/qc_excluded.tsv   empty: the shared Luna sheets already omit the
-                          channel-recordings excluded by quality control
+The default is the file in ../zenodo. The workbook has three participant sheets (Clinical, Thalamus,
+Cortical_thickness), then one sheet per Luna table. Writes config.MASTER and, in config.LUNA, one .tsv
+per Luna table and recording_info.csv.
 """
 import os, sys
 import pandas as pd
+from config import MASTER, LUNA, HERE
 
-PARTICIPANT_SHEETS = ('Clinical', 'Thalamus', 'Cortical_thickness')
-src = sys.argv[1] if len(sys.argv) > 1 else 'nrem-lbd-thalamocortical-masterfile.xlsx'
-os.makedirs('data/luna', exist_ok=True)
-X = pd.read_excel(src, sheet_name=None)
+src = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', 'zenodo', 'nrem-lbd-thalamocortical-masterfile.xlsx')
+os.makedirs(LUNA, exist_ok=True); os.makedirs(os.path.dirname(MASTER), exist_ok=True)
+X = pd.read_excel(src, sheet_name=None, engine='calamine')      # calamine: the spindle sheet has about 800,000 rows
 
-M = X['Clinical']
-for s in PARTICIPANT_SHEETS[1:]:
-    M = M.merge(X[s].drop(columns='Group'), on='ID', how='left')
-with pd.ExcelWriter('data/master.xlsx') as w:
+M = X.pop('Clinical')
+for s in ('Thalamus', 'Cortical_thickness'):
+    M = M.merge(X.pop(s).drop(columns='Group'), on='ID', how='left')
+with pd.ExcelWriter(MASTER) as w:
     M.to_excel(w, sheet_name='MASTER', index=False)
 
-pd.DataFrame({'ID': M.ID, 'srate': M.EEG_platform.map({1: 512, 2: 500})}).to_csv('data/luna/recording_info.csv', index=False)
-pd.DataFrame(columns=['ID', 'CH', 'frac_epochs_sd_lt1uV']).to_csv('data/luna/flat_channels.tsv', sep='\t', index=False)
-pd.DataFrame(columns=['ID', 'CH']).to_csv('data/luna/qc_excluded.tsv', sep='\t', index=False)
-for name, df in X.items():
-    if name not in PARTICIPANT_SHEETS:
-        df.to_csv(f'data/luna/{name}.tsv', sep='\t', index=False)
-print(f'{len(M)} participants and {len(X) - len(PARTICIPANT_SHEETS)} Luna tables written to data/')
+# recording platform: 1 = 512 Hz Compumedics Grael, 2 = 500 Hz Respironics Alice
+pd.DataFrame({'ID': M.ID, 'srate': M.EEG_platform.map({1: 512, 2: 500})}).to_csv(LUNA + 'recording_info.csv', index=False)
+for name, table in X.items():
+    table.to_csv(LUNA + f'{name}.tsv', sep='\t', index=False)
+print(f'{len(M)} participants {M.Group.value_counts().to_dict()}, {len(X)} Luna tables')

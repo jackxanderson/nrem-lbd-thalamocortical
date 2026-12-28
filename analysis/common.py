@@ -1,6 +1,6 @@
-"""Shared data loading, quality control and model helpers for every table.
+"""Shared data loading and model helpers for every table.
 
-Sample: participants with EEG (55 controls, 32 PD, 21 DLB). All models adjust for age and sex.
+Sample: 55 controls, 31 PD, 21 DLB. All models adjust for age and sex.
 Omnibus group effects are ANCOVA F tests; pairwise contrasts are two-group linear models on the
 standardised outcome. FDR is Benjamini-Hochberg; the family for each table is stated where it is built.
 """
@@ -30,29 +30,6 @@ ids['srate'] = info.set_index('ID').srate.reindex(ids.index)          # recordin
 sp = load('passA_NREM_spindles.tsv')
 ids = ids[ids.index.isin(set(sp[(sp.F == 15) & sp.CH.isin(CH9) & sp.DENS.notna()].ID))]   # participants with EEG
 
-# ---- quality control: one rule for every EEG measure
-# channel-recordings whose total 0.5-30 Hz power lies outside median +/- 3 scaled MAD, or that are flat
-tb = load('spectral_bands.tsv'); tb = tb[(tb.B == 'TOTAL') & tb.CH.isin(CH9)].copy()
-tb['dB'] = 10 * np.log10(tb.PSD.clip(lower=1e-9)); _m = tb.dB.median(); _mad = (tb.dB - _m).abs().median() * 1.4826
-_out = (tb.dB < _m - 3 * _mad) | (tb.dB > _m + 3 * _mad)
-EXCLUDE = set(zip(tb.ID[_out], tb.CH[_out]))
-_f = pd.read_csv(LUNA + 'flat_channels.tsv', sep='\t'); _f['ID'] = _f.ID.astype(str)
-EXCLUDE |= set(zip(_f.ID[_f.frac_epochs_sd_lt1uV > .5], _f.CH[_f.frac_epochs_sd_lt1uV > .5]))
-# The median and MAD above were taken over every recording processed with the same pipeline, including recordings
-# outside this study. The shared Luna sheets on Zenodo already omit the excluded channel-recordings, so
-# zenodo_to_inputs.py writes an empty qc_excluded.tsv; when that file is present it replaces the list computed above.
-if os.path.exists(LUNA + 'qc_excluded.tsv'):
-    _q = pd.read_csv(LUNA + 'qc_excluded.tsv', sep='\t'); EXCLUDE = set(zip(_q.ID.astype(str), _q.CH))
-
-
-def qcmask(d):
-    d = d.copy()
-    for ch in d.columns:
-        hit = [i for i in d.index if (i, ch) in EXCLUDE]
-        if hit: d.loc[hit, ch] = np.nan
-    return d
-
-
 # ---- EEG measures: participant x channel tables
 def stagewide(stage):
     s_ = load(f'passA_{stage}_spindles.tsv'); so = load(f'passA_{stage}_so.tsv'); out = {}
@@ -81,18 +58,15 @@ SODUR = load('cplN_so.tsv').pivot_table(index='ID', columns='CH', values='SO_DUR
 spec = load('spectral_spectrum.tsv'); spec = spec[(spec.F >= .5) & (spec.F < 30)]
 tot = spec.groupby(['ID', 'CH']).PSD.sum()
 SPEC = {}
+HAS_PLATFORM = ids.srate.notna().any()          # False when the master file has no EEG_platform column
 BANDS = [('slow', .5, 1), ('delta', 1, 4), ('theta', 4, 8), ('alpha', 8, 12), ('sigma', 12, 16), ('beta', 16, 30)]
 for nm, lo, hi in BANDS:
     b = spec[(spec.F >= lo) & (spec.F < hi)].groupby(['ID', 'CH']).PSD.sum()
-    SPEC[f'rel_{nm}'] = qcmask((b / tot).unstack()); SPEC[f'abs_{nm}'] = qcmask((b * .25).unstack())
-PSI = qcmask(load('psi_band.tsv').pivot_table(index='ID', columns='CH', values='PSI'))
+    SPEC[f'rel_{nm}'] = (b / tot).unstack(); SPEC[f'abs_{nm}'] = (b * .25).unstack()
+PSI = load('psi_band.tsv').pivot_table(index='ID', columns='CH', values='PSI')
 pb = load('psi_bands.tsv')
-PSIB = {nm: qcmask(pb[pb.F == f].pivot_table(index='ID', columns='CH', values='PSI'))
+PSIB = {nm: pb[pb.F == f].pivot_table(index='ID', columns='CH', values='PSI')
         for f, nm in [(2.5, 'delta'), (6.0, 'theta'), (10.0, 'alpha'), (14.0, 'sigma'), (23.0, 'beta')]}
-for _st in ST.values():
-    for _k in list(_st): _st[_k] = qcmask(_st[_k])
-for _k in list(PB): PB[_k] = qcmask(PB[_k])
-SODUR = qcmask(SODUR)
 
 
 def pct_coupled(b):

@@ -79,8 +79,6 @@ fig.savefig(OUT + 'fig2_abc.png', dpi=300, facecolor='white'); plt.close(fig)
 # ---------------- d: phase histograms + roses
 ev = pd.read_csv(E.LUNA + 'cplN_events_slim.tsv', sep='\t', low_memory=False); ev['ID'] = ev.ID.astype(str)
 ev = ev[ev.CH.isin(['F3', 'F4']) & ev.ID.isin(ids.index) & ev.SO_PHASE_ANCHOR.notna()]
-if True:
-    k = pd.MultiIndex.from_arrays([ev.ID, ev.CH]); ev = ev[~k.isin(list(E.EXCLUDE))]
 NB = 18; edges = np.linspace(0, 360, NB + 1); ctr = (edges[:-1] + edges[1:]) / 2
 def cmean(a):
     a = np.deg2rad(a.dropna()); return np.nan if not len(a) else np.rad2deg(np.arctan2(np.sin(a).mean(), np.cos(a).mean())) % 360

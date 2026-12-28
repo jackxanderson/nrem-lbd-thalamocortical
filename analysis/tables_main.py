@@ -1,5 +1,5 @@
 """Table 1 (participants), Table 2 (sleep macroarchitecture) and Supplementary Table S1 (recording platform).
-The cohort is the 108 participants with EEG (55 controls, 32 PD, 21 DLB)."""
+The cohort is the 107 participants with EEG (55 controls, 31 PD, 21 DLB)."""
 import numpy as np, pandas as pd
 from scipy.stats import kruskal, mannwhitneyu, chi2_contingency, fisher_exact
 from common import *
@@ -66,6 +66,7 @@ S1 = {}
 inf = info.set_index('ID').reindex(d.index)
 for g, gl in zip(GRP, ('Controls', 'PD', 'DLB')):
     s = inf[G == g]; n5, n12 = int((s.srate == 500).sum()), int((s.srate == 512).sum())
+    if not HAS_PLATFORM: S1[(None, gl)] = [str((G == g).sum())] + ['EEG_platform missing'] * 3 + ['not shared'] * 2; continue
     S1[(None, gl)] = [str((G == g).sum()), str(n5), str(n12), f'{100 * n5 / (G == g).sum():.1f}', f'{s.rec_year.median():.0f}' if 'rec_year' in s else 'not shared', f'{s.rec_year.min():.0f}–{s.rec_year.max():.0f}' if 'rec_year' in s else 'not shared']
 fs8 = num(Mi.fs8_total_whole).notna() & Mi.index.isin(ids.index)
 for g in ('PD', 'DLB'):

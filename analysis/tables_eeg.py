@@ -80,18 +80,19 @@ for lab, y in [('Slow spindle density, frontal', rg(NR['slow_DENS'], F_)), ('Fas
 q8 = multipletests([r[4] for r in rec], method='fdr_bh')[1]
 T['S8'] = {(f'users n={rec[0][5]}, non-users n={rec[0][6]}', r[0]): r[1:4] + [fmt_p(q)] for r, q in zip(rec, q8)}
 
-# ---- S11: recording platform as a covariate (FDR across all rows of the table)
-SPEC11 = [(lab, fr, FR_CE) for lab, fr in DENS + [('Slow oscillation density (/min)', NR['SO_RATE']), COUPLING[4], COUPLING[5]]] + \
-         [(lab, SPEC['rel_' + b], FCO) for b, lab in [('slow', 'Relative slow power, 0.5–1 Hz'), ('delta', 'Relative delta power, 1–4 Hz'),
-          ('theta', 'Relative theta power, 4–8 Hz'), ('alpha', 'Relative alpha power, 8–12 Hz'), ('sigma', 'Relative sigma power, 12–16 Hz'), ('beta', 'Relative beta power, 16–30 Hz')]]
-rec, p1, p2 = [], [], []
-for lab, fr, regs in SPEC11:
-    for rn, chs in regs:
-        d = pd.DataFrame({'Y': region(fr, chs), 'age': ids.age, 'sex': ids.sex, 'G': ids.Group, 'plat': ids.srate}).dropna()
-        F, a = omnibus(d); _, b = omnibus(d, ' + C(plat)')
-        rec.append((lab, rn, F)); p1.append(a); p2.append(b)
-q1, q2 = multipletests(p1, method='fdr_bh')[1], multipletests(p2, method='fdr_bh')[1]
-T['S11'] = {(l, r): [f'{F:.2f}', fmt_p(x), fmt_p(y)] for (l, r, F), x, y in zip(rec, q1, q2)}
+if HAS_PLATFORM:
+    # ---- S11: recording platform as a covariate (FDR across all rows of the table)
+    SPEC11 = [(lab, fr, FR_CE) for lab, fr in DENS + [('Slow oscillation density (/min)', NR['SO_RATE']), COUPLING[4], COUPLING[5]]] + \
+             [(lab, SPEC['rel_' + b], FCO) for b, lab in [('slow', 'Relative slow power, 0.5–1 Hz'), ('delta', 'Relative delta power, 1–4 Hz'),
+              ('theta', 'Relative theta power, 4–8 Hz'), ('alpha', 'Relative alpha power, 8–12 Hz'), ('sigma', 'Relative sigma power, 12–16 Hz'), ('beta', 'Relative beta power, 16–30 Hz')]]
+    rec, p1, p2 = [], [], []
+    for lab, fr, regs in SPEC11:
+        for rn, chs in regs:
+            d = pd.DataFrame({'Y': region(fr, chs), 'age': ids.age, 'sex': ids.sex, 'G': ids.Group, 'plat': ids.srate}).dropna()
+            F, a = omnibus(d); _, b = omnibus(d, ' + C(plat)')
+            rec.append((lab, rn, F)); p1.append(a); p2.append(b)
+    q1, q2 = multipletests(p1, method='fdr_bh')[1], multipletests(p2, method='fdr_bh')[1]
+    T['S11'] = {(l, r): [f'{F:.2f}', fmt_p(x), fmt_p(y)] for (l, r, F), x, y in zip(rec, q1, q2)}
 
 # ---- S12: feature-by-group interaction (mixed model) and group-by-age interactions
 base = pd.DataFrame({'age': ids.age, 'sex': ids.sex, 'G': ids.Group})
@@ -146,7 +147,7 @@ for b, lab in (('slow', 'Slow spindles'), ('fast', 'Fast spindles')):
 rng = np.random.default_rng(2026)
 ev = pd.read_csv(LUNA + 'cplN_events_slim.tsv', sep='\t', usecols=['ID', 'CH', 'F', 'SO_PHASE_ANCHOR']); ev['ID'] = ev.ID.astype(str)
 ev = ev[ev.ID.isin(ids.index) & ev.SO_PHASE_ANCHOR.notna() & ev.CH.isin(F_ + C_) & ev.F.isin([11.0, 15.0])]
-ev = ev[[(i, c) not in EXCLUDE for i, c in zip(ev.ID, ev.CH)]].sort_values(['F', 'ID', 'CH'], kind='stable')
+ev = ev.sort_values(['F', 'ID', 'CH'], kind='stable')
 def mrl10(ph):
     if len(ph) < 10: return np.nan
     th = np.deg2rad(ph)
@@ -189,20 +190,21 @@ for lab, src in [('Broadband, 3–20 Hz', PSI)] + [(n, PSIB[k]) for n, k in [('D
 q1, q2 = multipletests(p1, method='fdr_bh')[1], multipletests(p2, method='fdr_bh')[1]
 T['S29'] = {(l, c): [f'{F:.2f}', fmt_p(x), fmt_p(y)] for (l, c, F), x, y in zip(recs, q1, q2)}
 
-# ---- S11 footnote: group contrasts within each recording platform where both groups have >= 10 participants
-#      (two-group models with age and sex; FDR across the ten regional measures within each platform)
-WP = []
-for plat, (ref, tgt) in ((500, ('PD', 'DLB')), (512, ('HC', 'PD'))):
-    keep = ids.srate == plat; rec = []
-    for lab, fr in DENS + [('Slow oscillation density (/min)', NR['SO_RATE']), COUPLING[4], COUPLING[5]]:
-        for rn, chs in FR_CE:
-            d = pd.DataFrame({'Y': region(fr, chs), 'age': ids.age, 'sex': ids.sex, 'G': ids.Group})[keep].dropna()
-            d = d[d.G.isin([ref, tgt])].copy(); d['X'] = (d.G == tgt).astype(int); d['Y'] = z(d.Y)
-            m = smf.ols('Y ~ X + age + sex', d).fit(); lo, hi = m.conf_int().loc['X']
-            rec.append([f'{plat} Hz', f'{tgt} vs {ref}', lab, rn, m.params.X, lo, hi, m.pvalues.X, int((d.G == ref).sum()), int((d.G == tgt).sum())])
-    q = multipletests([r[7] for r in rec], method='fdr_bh')[1]
-    WP += [r + [qq] for r, qq in zip(rec, q)]
-WITHIN_PLATFORM = pd.DataFrame(WP, columns=['platform', 'contrast', 'measure', 'region', 'beta', 'ci_low', 'ci_high', 'p', 'n_ref', 'n_target', 'pFDR'])
+if HAS_PLATFORM:
+    # ---- S11 footnote: group contrasts within each recording platform where both groups have >= 10 participants
+    #      (two-group models with age and sex; FDR across the ten regional measures within each platform)
+    WP = []
+    for plat, (ref, tgt) in ((500, ('PD', 'DLB')), (512, ('HC', 'PD'))):
+        keep = ids.srate == plat; rec = []
+        for lab, fr in DENS + [('Slow oscillation density (/min)', NR['SO_RATE']), COUPLING[4], COUPLING[5]]:
+            for rn, chs in FR_CE:
+                d = pd.DataFrame({'Y': region(fr, chs), 'age': ids.age, 'sex': ids.sex, 'G': ids.Group})[keep].dropna()
+                d = d[d.G.isin([ref, tgt])].copy(); d['X'] = (d.G == tgt).astype(int); d['Y'] = z(d.Y)
+                m = smf.ols('Y ~ X + age + sex', d).fit(); lo, hi = m.conf_int().loc['X']
+                rec.append([f'{plat} Hz', f'{tgt} vs {ref}', lab, rn, m.params.X, lo, hi, m.pvalues.X, int((d.G == ref).sum()), int((d.G == tgt).sum())])
+        q = multipletests([r[7] for r in rec], method='fdr_bh')[1]
+        WP += [r + [qq] for r, qq in zip(rec, q)]
+    WITHIN_PLATFORM = pd.DataFrame(WP, columns=['platform', 'contrast', 'measure', 'region', 'beta', 'ci_low', 'ci_high', 'p', 'n_ref', 'n_target', 'pFDR'])
 
 HEAD = {'deriv': ['Controls', 'PD', 'DLB', 'pFDR'], 'sens': ['F', 'pFDR (age, sex)', 'pFDR (extended)'], 'contr': ['PD vs controls', 'DLB vs controls', 'DLB vs PD']}
 HEADER = {**{k: HEAD['deriv'] for k in list(DERIV) + ['S13', 'S20', 'S21', 'S23']}, **{k: HEAD['sens'] for k in ('S6', 'S9', 'S16', 'S11', 'S29')},
@@ -213,4 +215,4 @@ HEADER = {**{k: HEAD['deriv'] for k in list(DERIV) + ['S13', 'S20', 'S21', 'S23'
 if __name__ == '__main__':
     for k in sorted(T, key=lambda x: int(x[1:])):
         save(f'Table_{k}', T[k], HEADER[k]); print(k, len(T[k]), 'rows')
-    WITHIN_PLATFORM.round(4).to_csv(RESULTS + 'Table_S11_within_platform.csv', index=False)
+    if HAS_PLATFORM: WITHIN_PLATFORM.round(4).to_csv(RESULTS + 'Table_S11_within_platform.csv', index=False)
